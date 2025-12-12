@@ -1,0 +1,1514 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Консольная симуляция | Смотритель</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Courier New', monospace;
+        }
+
+        body {
+            background-color: #0a0a0a;
+            color: #00ff00;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+            background-image: 
+                radial-gradient(circle at 20% 30%, rgba(20, 0, 40, 0.4) 0%, transparent 40%),
+                radial-gradient(circle at 80% 70%, rgba(0, 40, 60, 0.3) 0%, transparent 40%),
+                repeating-linear-gradient(
+                    45deg,
+                    rgba(0, 20, 40, 0.1) 0px,
+                    rgba(0, 20, 40, 0.1) 1px,
+                    transparent 1px,
+                    transparent 10px
+                );
+        }
+
+        .scanlines {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+            background: linear-gradient(
+                to bottom,
+                transparent 50%,
+                rgba(0, 100, 255, 0.03) 50%
+            );
+            background-size: 100% 4px;
+            animation: scanline 10s linear infinite;
+        }
+
+        .glitch-effect {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.07;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+            z-index: 2;
+        }
+
+        .console-header {
+            text-align: center;
+            margin-bottom: 30px;
+            animation: fadeIn 2s ease-out;
+        }
+
+        .console-title {
+            font-size: 2.5rem;
+            color: #00aaff;
+            text-shadow: 0 0 10px #00aaff, 0 0 20px #0088ff;
+            margin-bottom: 10px;
+            letter-spacing: 3px;
+            position: relative;
+            display: inline-block;
+        }
+
+        .console-title::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #00aaff, transparent);
+        }
+
+        .console-subtitle {
+            font-size: 1.2rem;
+            color: #0088cc;
+            letter-spacing: 2px;
+            margin-top: 10px;
+        }
+
+        .console-window {
+            background-color: rgba(0, 15, 30, 0.85);
+            border: 1px solid #0088cc;
+            border-radius: 5px;
+            padding: 25px;
+            box-shadow: 0 0 20px rgba(0, 136, 255, 0.4);
+            min-height: 400px;
+            position: relative;
+            overflow: hidden;
+            max-height: 60vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .console-window::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(transparent 90%, rgba(0, 136, 255, 0.05) 90%);
+            background-size: 100% 5px;
+            z-index: 0;
+        }
+
+        .console-content {
+            position: relative;
+            z-index: 1;
+            flex-grow: 1;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        /* Стили для скроллбара */
+        .console-content::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .console-content::-webkit-scrollbar-track {
+            background: rgba(0, 20, 40, 0.5);
+        }
+        
+        .console-content::-webkit-scrollbar-thumb {
+            background: #0088cc;
+            border-radius: 4px;
+        }
+        
+        .console-content::-webkit-scrollbar-thumb:hover {
+            background: #00aaff;
+        }
+
+        .prompt-line {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+            animation: typing 0.5s steps(20) forwards;
+            opacity: 0;
+            animation-delay: 1s;
+        }
+
+        .prompt {
+            color: #00aaff;
+            margin-right: 10px;
+            font-weight: bold;
+        }
+
+        .prompt-text {
+            color: #00aaff;
+            white-space: nowrap;
+            overflow: hidden;
+            border-right: 2px solid #00aaff;
+            animation: blink 1s infinite;
+        }
+
+        #password-input {
+            background: transparent;
+            border: none;
+            color: #00aaff;
+            font-size: 1.1rem;
+            width: 200px;
+            outline: none;
+            font-family: 'Courier New', monospace;
+            letter-spacing: 1px;
+            padding: 0;
+            margin: 0;
+        }
+
+        .output-line {
+            margin-bottom: 15px;
+            opacity: 0;
+            animation: fadeInUp 0.5s ease-out forwards;
+        }
+
+        .command-line {
+            color: #00ccff;
+        }
+
+        .response-line {
+            color: #00aaff;
+            margin-left: 20px;
+            margin-top: 5px;
+        }
+
+        .access-granted {
+            color: #00ffaa;
+            font-size: 1.5rem;
+            text-align: center;
+            margin: 30px 0;
+            text-shadow: 0 0 10px #00ffaa;
+            opacity: 0;
+            animation: pulse 2s infinite, fadeIn 1s ease-out 3s forwards;
+        }
+
+        .matrix-background {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.15;
+        }
+
+        .terminal-cursor {
+            display: inline-block;
+            width: 8px;
+            height: 18px;
+            background-color: #00aaff;
+            margin-left: 5px;
+            vertical-align: middle;
+            animation: blink 1s infinite;
+        }
+
+        .status-indicator {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            display: flex;
+            align-items: center;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: #00ff00;
+            margin-right: 8px;
+            box-shadow: 0 0 10px #00ff00;
+            animation: pulse 2s infinite;
+        }
+
+        .status-text {
+            font-size: 0.9rem;
+            color: #00aa00;
+        }
+
+        .console-footer {
+            text-align: center;
+            margin-top: 30px;
+            color: #0066aa;
+            font-size: 0.9rem;
+            letter-spacing: 1px;
+            opacity: 0.7;
+        }
+
+        .command-input {
+            background: transparent;
+            border: none;
+            color: #00aaff;
+            font-size: 1.1rem;
+            width: 300px;
+            outline: none;
+            font-family: 'Courier New', monospace;
+            padding: 0;
+            margin: 0;
+            flex-grow: 1;
+        }
+
+        .command-input-container {
+            display: flex;
+            align-items: center;
+            margin-top: 10px;
+        }
+
+        /* Стили для проводника - упрощенный */
+        .explorer-window {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 700px;
+            height: 500px;
+            background-color: #c0c0c0;
+            border: 3px solid;
+            border-color: #dfdfdf #404040 #404040 #dfdfdf;
+            box-shadow: 5px 5px 15px rgba(0,0,0,0.5);
+            z-index: 1000;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .explorer-header {
+            background: linear-gradient(to right, #000080, #1084d0);
+            color: white;
+            padding: 5px 10px;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+        }
+
+        .explorer-close {
+            background: #c0c0c0;
+            border: 2px solid;
+            border-color: #dfdfdf #404040 #404040 #dfdfdf;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .explorer-toolbar {
+            background-color: #c0c0c0;
+            padding: 5px;
+            border-bottom: 2px solid #808080;
+            display: flex;
+            gap: 5px;
+        }
+
+        .toolbar-btn {
+            padding: 3px 8px;
+            border: 2px solid;
+            border-color: #dfdfdf #404040 #404040 #dfdfdf;
+            background-color: #c0c0c0;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .explorer-content {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .explorer-files {
+            flex: 1;
+            background-color: white;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, 100px);
+            grid-auto-rows: 110px;
+            gap: 20px;
+            overflow-y: auto;
+            align-content: start;
+        }
+
+        .file-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            cursor: pointer;
+            padding: 8px;
+            border: 2px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .file-item:hover {
+            background-color: #e0e0e0;
+            border-color: #606060;
+        }
+
+        .file-icon {
+            width: 60px;
+            height: 60px;
+            margin-bottom: 8px;
+            background-size: contain;
+            background-repeat: no-repeat;
+        }
+
+        .txt-icon {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23000000' d='M25,4H7A2,2,0,0,0,5,6V26a2,2,0,0,0,2,2H25a2,2,0,0,0,2-2V6A2,2,0,0,0,25,4ZM7,6H25V8H7Zm0,4H25V26H7Z'/%3E%3C/svg%3E");
+        }
+
+        .folder-icon {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23000000' d='M27,6H16L14,4H5A2,2,0,0,0,3,6V26a2,2,0,0,0,2,2H27a2,2,0,0,0,2-2V8A2,2,0,0,0,27,6Z'/%3E%3C/svg%3E");
+        }
+
+        .file-name {
+            font-size: 12px;
+            color: black;
+            word-break: break-word;
+            max-width: 90px;
+            line-height: 1.2;
+        }
+
+        .file-content {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 500px;
+            height: 400px;
+            background-color: white;
+            border: 3px solid;
+            border-color: #dfdfdf #404040 #404040 #dfdfdf;
+            z-index: 1001;
+            display: none;
+            flex-direction: column;
+        }
+
+        .file-header {
+            background: linear-gradient(to right, #000080, #1084d0);
+            color: white;
+            padding: 5px 10px;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+        }
+
+        .file-text {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            color: black;
+            line-height: 1.4;
+            white-space: pre-wrap;
+        }
+
+        /* Стили для окна ошибки доступа */
+        .access-error-window {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 400px;
+            background-color: #c0c0c0;
+            border: 3px solid;
+            border-color: #dfdfdf #404040 #404040 #dfdfdf;
+            box-shadow: 5px 5px 15px rgba(0,0,0,0.5);
+            z-index: 1002;
+            display: none;
+            flex-direction: column;
+        }
+
+        .error-header {
+            background: linear-gradient(to right, #800000, #c00000);
+            color: white;
+            padding: 8px 10px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            font-size: 14px;
+        }
+
+        .error-icon {
+            margin-right: 10px;
+            font-size: 16px;
+        }
+
+        .error-content {
+            padding: 20px;
+            background-color: white;
+            border-top: 2px solid #808080;
+            border-bottom: 2px solid #dfdfdf;
+        }
+
+        .error-message {
+            font-size: 13px;
+            color: black;
+            margin-bottom: 15px;
+            line-height: 1.4;
+        }
+
+        .error-buttons {
+            display: flex;
+            justify-content: flex-end;
+            padding: 10px;
+            background-color: #c0c0c0;
+            gap: 10px;
+        }
+
+        .error-btn {
+            padding: 5px 15px;
+            border: 2px solid;
+            border-color: #dfdfdf #404040 #404040 #dfdfdf;
+            background-color: #c0c0c0;
+            font-size: 12px;
+            cursor: pointer;
+            min-width: 70px;
+        }
+
+        .error-btn:active {
+            border-color: #404040 #dfdfdf #dfdfdf #404040;
+        }
+
+        /* Стили для карточки ID */
+        .id-card-window {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 420px;
+            height: 580px;
+            background: linear-gradient(145deg, #0c1a2d 0%, #1a3c5f 50%, #0c1a2d 100%);
+            border: 2px solid transparent;
+            border-radius: 20px;
+            box-shadow: 
+                0 0 40px rgba(0, 150, 255, 0.7),
+                0 0 80px rgba(0, 100, 255, 0.4),
+                inset 0 0 30px rgba(255, 255, 255, 0.1);
+            z-index: 1003;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            color: white;
+            animation: cardAppear 0.5s forwards, cardGlow 3s infinite alternate;
+            border-image: linear-gradient(45deg, #00a8ff, #00ffaa, #0097e6) 1;
+        }
+
+        @keyframes cardGlow {
+            0% { box-shadow: 0 0 40px rgba(0, 150, 255, 0.7), 0 0 80px rgba(0, 100, 255, 0.4); }
+            100% { box-shadow: 0 0 50px rgba(0, 180, 255, 0.8), 0 0 100px rgba(0, 120, 255, 0.5); }
+        }
+
+        .id-card-header {
+            background: linear-gradient(to right, rgba(0, 40, 85, 0.9), rgba(0, 80, 160, 0.9));
+            padding: 20px;
+            text-align: center;
+            border-bottom: 1px solid rgba(0, 200, 255, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .id-card-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #00ffaa, #0097e6, #00a8ff, transparent);
+        }
+
+        .id-card-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 0 0 10px rgba(0, 200, 255, 0.7);
+            letter-spacing: 2px;
+            margin-bottom: 8px;
+            background: linear-gradient(to right, #00ffaa, #00a8ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .id-card-subtitle {
+            font-size: 14px;
+            color: #a0d2ff;
+            margin-top: 5px;
+            opacity: 0.9;
+        }
+
+        .id-card-close {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(0, 200, 255, 0.3);
+            color: #00ffaa;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .id-card-close:hover {
+            background: rgba(255, 50, 50, 0.2);
+            border-color: #ff5555;
+            color: #ff5555;
+            transform: rotate(90deg);
+        }
+
+        .id-card-content {
+            padding: 25px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: rgba(0, 20, 40, 0.3);
+        }
+
+        .id-photo-section {
+            display: flex;
+            align-items: center;
+            margin-bottom: 25px;
+            padding: 15px;
+            background: rgba(0, 30, 60, 0.4);
+            border-radius: 15px;
+            border: 1px solid rgba(0, 150, 255, 0.2);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .id-photo-container {
+            width: 140px;
+            height: 170px;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 3px solid;
+            border-image: linear-gradient(45deg, #00a8ff, #00ffaa) 1;
+            margin-right: 20px;
+            position: relative;
+            background: linear-gradient(135deg, #0a1f33 0%, #1a3c5f 100%);
+        }
+
+        .id-photo {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, #0a1f33, #1a3c5f);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .id-photo-initials {
+            font-size: 48px;
+            font-weight: bold;
+            color: #00ffaa;
+            text-shadow: 0 0 15px rgba(0, 255, 170, 0.5);
+        }
+
+        .id-photo-badge {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #00a8ff, #0097e6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+            box-shadow: 0 0 10px rgba(0, 168, 255, 0.5);
+        }
+
+        .id-basic-info {
+            flex: 1;
+        }
+
+        .id-name {
+            font-size: 22px;
+            font-weight: bold;
+            color: #fff;
+            margin-bottom: 5px;
+            background: linear-gradient(to right, #00ffaa, #00a8ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .id-position {
+            font-size: 14px;
+            color: #a0d2ff;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(0, 150, 255, 0.2);
+        }
+
+        .id-details {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding: 15px;
+            background: rgba(0, 30, 60, 0.4);
+            border-radius: 15px;
+            border: 1px solid rgba(0, 150, 255, 0.2);
+        }
+
+        .id-detail-row {
+            display: flex;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s;
+        }
+
+        .id-detail-row:hover {
+            background: rgba(0, 150, 255, 0.1);
+            transform: translateX(5px);
+            border-radius: 5px;
+        }
+
+        .id-detail-row:last-child {
+            border-bottom: none;
+        }
+
+        .id-detail-label {
+            width: 140px;
+            font-weight: bold;
+            color: #00ffaa;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+        }
+
+        .id-detail-label i {
+            margin-right: 8px;
+            width: 20px;
+            text-align: center;
+        }
+
+        .id-detail-value {
+            flex: 1;
+            font-size: 15px;
+            color: white;
+            display: flex;
+            align-items: center;
+        }
+
+        .id-detail-value.highlight {
+            color: #00ffaa;
+            font-weight: bold;
+            text-shadow: 0 0 5px rgba(0, 255, 170, 0.5);
+        }
+
+        .id-card-footer {
+            padding: 15px;
+            background: rgba(0, 20, 40, 0.5);
+            text-align: center;
+            border-top: 1px solid rgba(0, 200, 255, 0.3);
+            font-size: 12px;
+            color: #a0d2ff;
+            position: relative;
+        }
+
+        .id-card-footer::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, #00ffaa, #0097e6, #00a8ff, transparent);
+        }
+
+        .id-card-barcode {
+            margin-top: 15px;
+            height: 40px;
+            background: repeating-linear-gradient(
+                90deg,
+                #000 0px,
+                #000 2px,
+                transparent 2px,
+                transparent 4px
+            );
+            position: relative;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .id-card-barcode::before,
+        .id-card-barcode::after {
+            content: "▌";
+            position: absolute;
+            color: #000;
+            font-size: 50px;
+            line-height: 0;
+            top: 0;
+        }
+
+        .id-card-barcode::before {
+            left: 10px;
+        }
+
+        .id-card-barcode::after {
+            right: 10px;
+        }
+
+        .id-card-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                rgba(0, 150, 255, 0.05) 2px,
+                rgba(0, 150, 255, 0.05) 4px
+            );
+            pointer-events: none;
+            z-index: 1;
+            border-radius: 20px;
+        }
+
+        /* Анимации */
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes typing {
+            from { width: 0; opacity: 1; }
+            to { width: 100%; opacity: 1; }
+        }
+
+        @keyframes scanline {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(100vh); }
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.5; }
+            50% { opacity: 1; }
+            100% { opacity: 0.5; }
+        }
+
+        @keyframes glitch {
+            0% { transform: translate(0); }
+            20% { transform: translate(-2px, 2px); }
+            40% { transform: translate(-2px, -2px); }
+            60% { transform: translate(2px, 2px); }
+            80% { transform: translate(2px, -2px); }
+            100% { transform: translate(0); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+            20%, 40%, 60%, 80% { transform: translateX(5px); }
+        }
+
+        @keyframes cardAppear {
+            0% { 
+                transform: translate(-50%, -50%) scale(0.8) rotate(-5deg);
+                opacity: 0;
+            }
+            70% { 
+                transform: translate(-50%, -50%) scale(1.05) rotate(2deg);
+            }
+            100% { 
+                transform: translate(-50%, -50%) scale(1) rotate(0deg);
+                opacity: 1;
+            }
+        }
+
+        /* Адаптивность */
+        @media (max-width: 768px) {
+            .console-title {
+                font-size: 1.8rem;
+            }
+            
+            .console-window {
+                padding: 15px;
+                max-height: 70vh;
+            }
+            
+            .container {
+                padding: 10px;
+            }
+            
+            .command-input {
+                width: 200px;
+            }
+            
+            .explorer-window {
+                width: 95%;
+                height: 400px;
+            }
+            
+            .access-error-window {
+                width: 90%;
+            }
+            
+            .id-card-window {
+                width: 90%;
+                height: auto;
+                max-height: 90vh;
+            }
+            
+            .id-photo-section {
+                flex-direction: column;
+                text-align: center;
+            }
+            
+            .id-photo-container {
+                margin-right: 0;
+                margin-bottom: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="scanlines"></div>
+    <div class="glitch-effect"></div>
+    
+    <!-- Окно проводника - упрощенное -->
+    <div class="explorer-window" id="explorerWindow">
+        <div class="explorer-header">
+            <span>Файловая система - LABM201SEC</span>
+            <div class="explorer-close" onclick="closeExplorer()">X</div>
+        </div>
+        <div class="explorer-toolbar">
+            <button class="toolbar-btn" onclick="refreshFiles()">Обновить</button>
+        </div>
+        <div class="explorer-content">
+            <div class="explorer-files" id="explorerFiles">
+                <!-- Файлы будут добавлены через JavaScript -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- Окно просмотра файла -->
+    <div class="file-content" id="fileContent">
+        <div class="file-header">
+            <span id="fileName">Файл</span>
+            <div class="explorer-close" onclick="closeFile()">X</div>
+        </div>
+        <div class="file-text" id="fileText"></div>
+    </div>
+    
+    <!-- Окно ошибки доступа -->
+    <div class="access-error-window" id="accessErrorWindow">
+        <div class="error-header">
+            <div class="error-icon">⚠</div>
+            <span>ОШИБКА ДОСТУПА</span>
+        </div>
+        <div class="error-content">
+            <div class="error-message" id="errorMessage">
+                <!-- Сообщение об ошибке будет вставлено здесь -->
+            </div>
+        </div>
+        <div class="error-buttons">
+            <button class="error-btn" onclick="closeAccessError()">OK</button>
+        </div>
+    </div>
+    
+    <!-- Карточка ID пользователя -->
+    <div class="id-card-window" id="idCardWindow">
+        <div class="id-card-overlay"></div>
+        <div class="id-card-header">
+            <div class="id-card-title">ИДЕНТИФИКАЦИОННАЯ КАРТА</div>
+            <div class="id-card-subtitle">СИСТЕМА БЕЗОПАСНОСТИ M201</div>
+            <div class="id-card-close" onclick="closeIdCard()">×</div>
+        </div>
+        
+        <div class="id-card-content">
+            <div class="id-photo-section">
+                <div class="id-photo-container">
+                    <div class="id-photo">
+                        <div class="id-photo-initials">MK</div>
+                        <div class="id-photo-badge">ID</div>
+                    </div>
+                </div>
+                
+                <div class="id-basic-info">
+                    <div class="id-name">Kisirev Mser</div>
+                    <div class="id-position">Старший оператор системы</div>
+                    <div style="font-size: 13px; color: #a0d2ff; margin-top: 8px;">
+                        <i class="fas fa-shield-alt" style="margin-right: 5px;"></i>
+                        Уровень доступа: <span style="color: #00ffaa; font-weight: bold;">2</span>
+                    </div>
+                    <div style="font-size: 13px; color: #a0d2ff; margin-top: 5px;">
+                        <i class="fas fa-user-check" style="margin-right: 5px;"></i>
+                        Статус: <span style="color: #00ff00;">Активен</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="id-details">
+                <div class="id-detail-row">
+                    <div class="id-detail-label">
+                        <i class="fas fa-id-card"></i>
+                        ID номер:
+                    </div>
+                    <div class="id-detail-value highlight">M201-347-889</div>
+                </div>
+                
+                <div class="id-detail-row">
+                    <div class="id-detail-label">
+                        <i class="fas fa-envelope"></i>
+                        E-mail:
+                    </div>
+                    <div class="id-detail-value">mrbbrruuhh@gmail.com</div>
+                </div>
+                
+                <div class="id-detail-row">
+                    <div class="id-detail-label">
+                        <i class="fas fa-calendar-alt"></i>
+                        Дата найма:
+                    </div>
+                    <div class="id-detail-value highlight">15.04.2009</div>
+                </div>
+                
+                <div class="id-detail-row">
+                    <div class="id-detail-label">
+                        <i class="fas fa-briefcase"></i>
+                        Стаж работы:
+                    </div>
+                    <div class="id-detail-value" id="id-experience">15 лет</div>
+                </div>
+                
+                <div class="id-detail-row">
+                    <div class="id-detail-label">
+                        <i class="fas fa-building"></i>
+                        Отдел:
+                    </div>
+                    <div class="id-detail-value">Системный мониторинг</div>
+                </div>
+                
+                <div class="id-detail-row">
+                    <div class="id-detail-label">
+                        <i class="fas fa-key"></i>
+                        Уровень доступа:
+                    </div>
+                    <div class="id-detail-value">
+                        <span class="highlight">Уровень 2</span>
+                        <span style="margin-left: 10px; font-size: 12px; color: #a0d2ff;">(ограниченный)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="id-card-footer">
+            <div>Действительно до: 15.04.2025</div>
+            <div style="font-size: 10px; margin-top: 5px; color: #88bbff;">Служба безопасности M201 | Протокол: S-2023-889</div>
+            <div class="id-card-barcode"></div>
+        </div>
+    </div>
+    
+    <div class="matrix-background" id="matrixCanvas"></div>
+    
+    <div class="container">
+        <div class="console-header">
+            <h1 class="console-title">ЛАБОРАТОРИЯ M201</h1>
+            <p class="console-subtitle">СЕКЦИЯ БЕЗОПАСНОСТИ - ТЕРМИНАЛ ДОСТУПА</p>
+        </div>
+        
+        <div class="console-window">
+            <div class="status-indicator">
+                <div class="status-dot"></div>
+                <div class="status-text">ONLINE</div>
+            </div>
+            
+            <div class="console-content" id="console-content">
+                <div class="output-line" style="animation-delay: 0.5s">
+                    <div class="command-line">> Инициализация системы безопасности...</div>
+                    <div class="response-line">Система готова к аутентификации</div>
+                </div>
+                
+                <div class="output-line" style="animation-delay: 1s">
+                    <div class="command-line">> Проверка сетевого подключения...</div>
+                    <div class="response-line">✓ Подключение установлено</div>
+                </div>
+                
+                <div class="output-line" style="animation-delay: 1.5s">
+                    <div class="command-line">> Загрузка модуля доступа...</div>
+                    <div class="response-line">Модуль загружен успешно</div>
+                </div>
+                
+                <div class="prompt-line">
+                    <div class="prompt">></div>
+                    <div class="prompt-text" id="initial-prompt">Введите пароль для доступа:</div>
+                </div>
+                
+                <div class="prompt-line" id="password-prompt" style="display: none; animation: fadeInUp 0.5s ease-out;">
+                    <div class="prompt">></div>
+                    <div class="prompt-text">Пароль: </div>
+                    <input type="password" id="password-input" autocomplete="off" maxlength="20">
+                    <div class="terminal-cursor"></div>
+                </div>
+                
+                <div id="output-container"></div>
+            </div>
+        </div>
+        
+        <div class="console-footer">
+            СИСТЕМА ЗАЩИЩЕНА | ВЕРСИЯ 3.1.4 | КЛАССИФИКАЦИЯ: СОВЕРШЕННО СЕКРЕТНО
+        </div>
+    </div>
+
+    <script>
+        // Текущий уровень доступа пользователя
+        let userAccessLevel = 2;
+        
+        // Инициализация элементов
+        document.addEventListener('DOMContentLoaded', function() {
+            const passwordInput = document.getElementById('password-input');
+            const passwordPrompt = document.getElementById('password-prompt');
+            const initialPrompt = document.getElementById('initial-prompt');
+            const outputContainer = document.getElementById('output-container');
+            const consoleContent = document.getElementById('console-content');
+            
+            // Показываем поле для ввода пароля с задержкой
+            setTimeout(() => {
+                initialPrompt.style.animation = 'typing 1.5s steps(30) forwards';
+                setTimeout(() => {
+                    initialPrompt.style.borderRight = 'none';
+                    passwordPrompt.style.display = 'flex';
+                    passwordPrompt.style.opacity = '1';
+                    setTimeout(() => {
+                        passwordInput.focus();
+                    }, 300);
+                }, 1600);
+            }, 2500);
+            
+            // Обработка ввода пароля
+            passwordInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    const password = passwordInput.value.trim();
+                    
+                    // Создаем строку с введенным паролем (скрывая символы)
+                    const hiddenPassword = '*'.repeat(password.length);
+                    const outputLine = document.createElement('div');
+                    outputLine.className = 'output-line';
+                    outputLine.innerHTML = `
+                        <div class="command-line">> Пароль: ${hiddenPassword}</div>
+                        <div class="response-line" id="password-check">Проверка...</div>
+                    `;
+                    outputContainer.appendChild(outputLine);
+                    
+                    // Очищаем поле ввода
+                    passwordInput.value = '';
+                    passwordInput.disabled = true;
+                    
+                    // Имитация проверки пароля
+                    setTimeout(() => {
+                        const passwordCheck = document.getElementById('password-check');
+                        
+                        if (password === 'Смотритель') {
+                            passwordCheck.innerHTML = '✓ Доступ разрешен';
+                            passwordCheck.style.color = '#00ff00';
+                            
+                            // Показываем сообщение о доступе
+                            setTimeout(() => {
+                                const accessMessage = document.createElement('div');
+                                accessMessage.className = 'access-granted';
+                                accessMessage.innerHTML = 'ДОБРО ПОЖАЛОВАТЬ, ПОЛЬЗОВАТЕЛЬ M201';
+                                outputContainer.appendChild(accessMessage);
+                                
+                                // Запрашиваем команду
+                                setTimeout(() => {
+                                    createCommandInput();
+                                    consoleContent.scrollTop = consoleContent.scrollHeight;
+                                }, 1500);
+                            }, 800);
+                        } else {
+                            passwordCheck.innerHTML = '✗ Неверный пароль. Попробуйте еще раз.';
+                            passwordCheck.style.color = '#ff0000';
+                            
+                            // Снова фокусируемся на поле ввода пароля
+                            setTimeout(() => {
+                                passwordInput.disabled = false;
+                                passwordInput.focus();
+                            }, 500);
+                        }
+                        
+                        // Прокручиваем консоль вниз
+                        consoleContent.scrollTop = consoleContent.scrollHeight;
+                    }, 1000);
+                }
+            });
+            
+            // Создаем матричный фон
+            createMatrixBackground();
+            
+            // Инициализируем файлы в проводнике
+            initExplorerFiles();
+            
+            // Добавляем эффект глитча случайным образом
+            setInterval(() => {
+                if (Math.random() > 0.7) {
+                    consoleContent.style.animation = 'glitch 0.3s';
+                    setTimeout(() => {
+                        consoleContent.style.animation = '';
+                    }, 300);
+                }
+            }, 3000);
+            
+            // Закрытие карточки ID по нажатию Escape
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') {
+                    closeIdCard();
+                    closeExplorer();
+                    closeFile();
+                    closeAccessError();
+                }
+            });
+        });
+        
+        // Функция создания поля для ввода команд
+        function createCommandInput() {
+            const outputContainer = document.getElementById('output-container');
+            const consoleContent = document.getElementById('console-content');
+            
+            // Удаляем предыдущее поле ввода команд
+            const existingInputs = outputContainer.querySelectorAll('.command-input-container');
+            existingInputs.forEach(input => input.remove());
+            
+            const commandPrompt = document.createElement('div');
+            commandPrompt.className = 'output-line';
+            commandPrompt.innerHTML = `
+                <div class="response-line">Введите команду:</div>
+                <div class="command-input-container">
+                    <div class="prompt">></div>
+                    <input type="text" id="command-input" class="command-input" autocomplete="off">
+                    <div class="terminal-cursor" id="command-cursor"></div>
+                </div>
+            `;
+            outputContainer.appendChild(commandPrompt);
+            
+            // Фокусируемся на поле ввода команды
+            setTimeout(() => {
+                const commandInput = document.getElementById('command-input');
+                commandInput.focus();
+                
+                // Устанавливаем обработчик для поля ввода
+                commandInput.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') {
+                        const command = commandInput.value.trim();
+                        
+                        if (command) {
+                            // Выводим введенную команду
+                            const commandLine = document.createElement('div');
+                            commandLine.className = 'output-line';
+                            commandLine.innerHTML = `<div class="command-line">> ${command}</div>`;
+                            outputContainer.appendChild(commandLine);
+                            
+                            // Обрабатываем команду
+                            let response = processCommand(command);
+                            
+                            // Выводим ответ
+                            const responseLine = document.createElement('div');
+                            responseLine.className = 'output-line';
+                            responseLine.innerHTML = `<div class="response-line">${response}</div>`;
+                            outputContainer.appendChild(responseLine);
+                            
+                            // Очищаем поле ввода
+                            commandInput.value = '';
+                            
+                            // Создаем новое поле для ввода
+                            setTimeout(() => {
+                                createCommandInput();
+                                consoleContent.scrollTop = consoleContent.scrollHeight;
+                            }, 100);
+                        }
+                    }
+                });
+                
+                // Прокручиваем консоль вниз
+                consoleContent.scrollTop = consoleContent.scrollHeight;
+            }, 10);
+        }
+        
+        // Обработка команд (только нужные команды)
+        function processCommand(command) {
+            const cmd = command.toLowerCase();
+            
+            if (cmd === 'помощь' || cmd === 'help') {
+                return "Доступные команды: id, проводник, статус, время, помощь";
+            } else if (cmd === 'статус' || cmd === 'status') {
+                return "Статус системы: ОПЕРАТИВНЫЙ | Уровень безопасности: МАКСИМАЛЬНЫЙ | Пользователь: M201";
+            } else if (cmd === 'время' || cmd === 'time') {
+                const now = new Date();
+                return `Текущее время: ${now.toLocaleTimeString()} | Дата: ${now.toLocaleDateString('ru-RU')}`;
+            } else if (cmd === 'проводник' || cmd === 'explorer') {
+                // Открываем проводник
+                setTimeout(() => {
+                    openExplorer();
+                }, 500);
+                return "Запуск файловой системы LABM201SEC...";
+            } else if (cmd === 'id' || cmd === 'карточка' || cmd === 'card') {
+                // Открываем карточку пользователя
+                setTimeout(() => {
+                    openIdCard();
+                }, 300);
+                return "Загрузка идентификационной карты пользователя...";
+            } else {
+                return `Неизвестная команда: "${command}". Введите "помощь" для списка команд.`;
+            }
+        }
+        
+        // Функции для работы с проводником
+        function initExplorerFiles() {
+            const explorerFiles = document.getElementById('explorerFiles');
+            
+            const files = [
+                { name: "log_01.txt", type: "txt", content: "Запись 001\nДата: 12.03.2023\nСобытие: Инициализация системы M201\nСтатус: УСПЕШНО\n\nСистема запущена в тестовом режиме. Все модули функционируют нормально. Пользовательские настройки загружены." },
+                { name: "log_02.txt", type: "txt", content: "Запись 044\nДата: 18.05.2023\nСобытие: Строительство новых помещений\nСтатус: ВЫПОЛНЕНО\n\nПостроены новые помещения под названием 'Молекула' в секторе LABM201SEC.\nПомещения оборудованы системой контроля климата и усиленной защитой.\n\nПерсонал проекта:\nГлавный инженер: Квисер Ибрагим\nТехнический отдел: ПОТЕРЯНО\nГлава безопасности: Игдисамов Дамир\nМедицинская служба: Варвара Тольятти\nГлава ученого персонала: Серенко Максим\n\nПримечание: Технический отдел помечен как 'ПОТЕРЯНО' после инцидента 15.05.2023." },
+                { name: "протокол.txt", type: "txt", content: "СЕКРЕТНЫЙ ПРОТОКОЛ\nКодовое имя: 'Смотритель'\n\nМиссия: Наблюдение и контроль за экспериментальным комплексом M201.\n\nУровень доступа: МАКСИМАЛЬНЫЙ\n\nПримечание: В случае нарушения протокола безопасности, система автоматически перейдет в режим изоляции." },
+                { name: "задачи.txt", type: "txt", content: "СПИСОК ЗАДАЧ ДЛЯ СИСТЕМЫ M201\n\n1. Мониторинг энергетических потоков\n2. Контроль целостности защитного поля\n3. Анализ данных с датчиков\n4. Регулярная диагностика оборудования\n5. Ведение журналов активности\n\nСледующая полная диагностика: 25.12.2023" },
+                { name: "контакты.txt", type: "txt", content: "ЭКСТРЕННЫЕ КОНТАКТЫ\n\nГлавный инженер: Квисер Ибрагим (вн. 245)\nТехнический отдел: ПОТЕРЯНО\nГлава безопасности: Игдисамов Дамир (вн. 401)\nМедицинская служба: Варвара Тольятти (вн. 505)\nГлава ученого персонала: Серенко Максим (вн. 312)\n\nВ случае ЧП: Немедленно сообщить в центральный пункт управления." },
+                { name: "система", type: "folder", accessLevel: 3 },
+                { name: "документы", type: "folder", accessLevel: 3 },
+                { name: "настройки.txt", type: "txt", content: "НАСТРОЙКИ СИСТЕМЫ M201\n\nРежим работы: СТАНДАРТНЫЙ\nУровень безопасности: 5\nЧастота сканирования: 60 Гц\nРезервное питание: АКТИВНО\nАвтообновление: ВКЛЮЧЕНО\n\nДата последнего обновления: 10.11.2023" },
+                { name: "админ", type: "folder", accessLevel: 4 },
+                { name: "архив", type: "folder", accessLevel: 3 },
+                { name: "молекула", type: "folder", accessLevel: 4 },
+                { name: "лаборатория", type: "folder", accessLevel: 3 }
+            ];
+            
+            explorerFiles.innerHTML = '';
+            
+            files.forEach(file => {
+                const fileElement = document.createElement('div');
+                fileElement.className = 'file-item';
+                fileElement.innerHTML = `
+                    <div class="file-icon ${file.type === 'txt' ? 'txt-icon' : 'folder-icon'}"></div>
+                    <div class="file-name">${file.name}</div>
+                `;
+                
+                if (file.type === 'txt') {
+                    fileElement.addEventListener('click', () => {
+                        openFile(file.name, file.content);
+                    });
+                } else {
+                    fileElement.addEventListener('click', () => {
+                        // Проверяем уровень доступа для папок
+                        if (file.accessLevel && file.accessLevel > userAccessLevel) {
+                            showAccessError(file.name, file.accessLevel);
+                        } else {
+                            // Если доступ разрешен
+                            const folderContent = getFolderContent(file.name);
+                            alert(folderContent);
+                        }
+                    });
+                }
+                
+                explorerFiles.appendChild(fileElement);
+            });
+        }
+        
+        // Функция для показа окна ошибки доступа
+        function showAccessError(folderName, requiredLevel) {
+            const errorWindow = document.getElementById('accessErrorWindow');
+            const errorMessage = document.getElementById('errorMessage');
+            
+            errorMessage.innerHTML = `
+                <div style="margin-bottom: 10px; font-weight: bold;">Отказано в доступе!</div>
+                <div style="margin-bottom: 8px;">Не удается открыть папку: <strong>${folderName}</strong></div>
+                <div style="margin-bottom: 8px;">Ваш уровень доступа: <strong style="color: #c00000;">${userAccessLevel}</strong></div>
+                <div style="margin-bottom: 8px;">Требуемый уровень доступа: <strong style="color: #008000;">${requiredLevel}</strong></div>
+                <div style="margin-bottom: 8px;">─────────────────────</div>
+                <div>Для получения доступа к этой папке необходимо повышение уровня доступа.</div>
+                <div>Обратитесь к системному администратору.</div>
+            `;
+            
+            errorWindow.style.display = 'flex';
+            errorWindow.style.animation = 'shake 0.5s';
+            
+            // Убираем анимацию после завершения
+            setTimeout(() => {
+                errorWindow.style.animation = '';
+            }, 500);
+        }
+        
+        // Функция для открытия карточки ID
+        function openIdCard() {
+            const idCardWindow = document.getElementById('idCardWindow');
+            
+            // Рассчитываем стаж работы
+            const hireDate = new Date(2009, 3, 15); // 15 апреля 2009
+            const currentDate = new Date();
+            const yearsDiff = currentDate.getFullYear() - hireDate.getFullYear();
+            const monthsDiff = currentDate.getMonth() - hireDate.getMonth();
+            
+            let experience = yearsDiff;
+            if (monthsDiff < 0) {
+                experience--;
+            }
+            
+            // Обновляем данные в карточке
+            document.getElementById('id-experience').textContent = `${experience} лет`;
+            
+            // Показываем карточку с анимацией
+            idCardWindow.style.display = 'flex';
+        }
+        
+        // Функция для закрытия карточки ID
+        function closeIdCard() {
+            const idCardWindow = document.getElementById('idCardWindow');
+            idCardWindow.style.display = 'none';
+        }
+        
+        // Функция для закрытия окна ошибки доступа
+        function closeAccessError() {
+            document.getElementById('accessErrorWindow').style.display = 'none';
+        }
+        
+        // Функция для получения содержимого папки (если доступ разрешен)
+        function getFolderContent(folderName) {
+            const folderContents = {
+                "система": "Содержимое системной папки:\n- config.sys\n- drivers/\n- logs/\n- security/\n\nВсего файлов: 42\nРазмер: 156 МБ",
+                "документы": "Содержимое папки 'Документы':\n- reports_2023/\n- protocols/\n- manuals/\n- templates/\n\nВсего файлов: 18\nРазмер: 89 МБ",
+                "админ": "Содержимое административной папки:\n- system_backup/\n- security_logs/\n- user_management/\n- audit_trails/\n\nВсего файлов: 67\nРазмер: 2.3 ГБ",
+                "архив": "Содержимое архивной папки:\n- old_logs_2022/\n- backup_2022/\n- deprecated_configs/\n\nВсего файлов: 124\nРазмер: 4.7 ГБ",
+                "молекула": "Содержимое папки 'Молекула':\n- blueprints/\n- construction_logs/\n- equipment_list/\n- safety_protocols/\n\nВсего файлов: 56\nРазмер: 3.1 ГБ\nДоступ: ОГРАНИЧЕН",
+                "лаборатория": "Содержимое папки 'Лаборатория':\n- experiment_data/\n- research_papers/\n- lab_logs/\n- equipment_manuals/\n\nВсего файлов: 89\nРазмер: 5.2 ГБ"
+            };
+            
+            return folderContents[folderName] || "Папка пуста или недоступна для просмотра.";
+        }
+        
+        function refreshFiles() {
+            initExplorerFiles();
+            alert('Содержимое папки обновлено.');
+        }
+        
+        function openExplorer() {
+            document.getElementById('explorerWindow').style.display = 'flex';
+        }
+        
+        function closeExplorer() {
+            document.getElementById('explorerWindow').style.display = 'none';
+        }
+        
+        function openFile(name, content) {
+            document.getElementById('fileName').textContent = name;
+            document.getElementById('fileText').textContent = content;
+            document.getElementById('fileContent').style.display = 'flex';
+        }
+        
+        function closeFile() {
+            document.getElementById('fileContent').style.display = 'none';
+        }
+        
+        // Создание матричного фона
+        function createMatrixBackground() {
+            const canvas = document.createElement('canvas');
+            canvas.className = 'matrix-background';
+            canvas.id = 'matrixCanvas';
+            document.body.appendChild(canvas);
+            
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            
+            const letters = 'LABM201SEC0123456789';
+            const fontSize = 16;
+            const columns = canvas.width / fontSize;
+            const drops = [];
+            
+            for (let i = 0; i < columns; i++) {
+                drops[i] = Math.floor(Math.random() * canvas.height / fontSize) * fontSize;
+            }
+            
+            function drawMatrix() {
+                ctx.fillStyle = 'rgba(0, 10, 20, 0.07)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                ctx.fillStyle = '#00aaff';
+                ctx.font = `${fontSize}px monospace`;
+                
+                for (let i = 0; i < drops.length; i++) {
+                    const text = letters[Math.floor(Math.random() * letters.length)];
+                    ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                    
+                    if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                        drops[i] = 0;
+                    }
+                    
+                    drops[i]++;
+                }
+            }
+            
+            function resizeCanvas() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            
+            window.addEventListener('resize', resizeCanvas);
+            
+            setInterval(drawMatrix, 60);
+        }
+    </script>
+</body>
+</html>
