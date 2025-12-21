@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ТЕСТ НА ДОСТОЙНОСТЬ</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Times New Roman', serif;
+        }
+        
+        body {
+            background-color: #0a0a0a;
+            color: #8b0000;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(139, 0, 0, 0.1) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(139, 0, 0, 0.1) 0%, transparent 20%);
+            position: relative;
+        }
+        
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><path d="M10,10 L90,10 L90,90 L10,90 Z" fill="none" stroke="%238b0000" stroke-width="0.5" opacity="0.1"/></svg>');
+            pointer-events: none;
+            z-index: -1;
+        }
+        
+        .login-screen, .container {
+            width: 100%;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        
+        /* Стили для экрана входа */
+        .login-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+        
+        .login-box {
+            background-color: #111;
+            border-radius: 5px;
+            padding: 40px;
+            box-shadow: 0 0 30px rgba(139, 0, 0, 0.5);
+            border: 2px solid #8b0000;
+            width: 100%;
+            max-width: 500px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .login-box::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, #8b0000, transparent);
+            animation: scanline 2s linear infinite;
+        }
+        
+        @keyframes scanline {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        
+        .login-title {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            color: #8b0000;
+            text-shadow: 0 0 10px rgba(139, 0, 0, 0.7);
+            letter-spacing: 5px;
+            text-transform: uppercase;
+            font-weight: bold;
+            border-bottom: 2px solid #8b0000;
+            padding-bottom: 10px;
+        }
+        
+        .login-subtitle {
+            font-size: 1.1rem;
+            color: #a52a2a;
+            margin-bottom: 30px;
+            font-style: italic;
+        }
+        
+        .login-input-group {
+            margin-bottom: 25px;
+            text-align: left;
+        }
+        
+        .login-label {
+            display: block;
+            margin-bottom: 8px;
+            color: #8b0000;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+        
+        .login-input {
+            width: 100%;
+            padding: 12px 15px;
+            font-size: 1.1rem;
+            background-color: #1a1a1a;
+            border: 1px solid #8b0000;
+            border-radius: 3px;
+            color: #8b0000;
+            transition: all 0.3s ease;
+        }
+        
+        .login-input:focus {
+            outline: none;
+            border-color: #ff0000;
+            box-shadow: 0 0 10px rgba(255, 0, 0, 0.5);
+            background-color: #222;
+        }
+        
+        .login-btn {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2rem;
+            background-color: #8b0000;
+            border: none;
+            border-radius: 3px;
+            color: #000;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            margin-top: 10px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+        
+        .login-btn:hover {
+            background-color: #ff0000;
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.7);
+        }
+        
+        .login-error {
+            color: #ff0000;
+            margin-top: 15px;
+            font-size: 1.1rem;
+            min-height: 24px;
+            display: none;
+            text-shadow: 0 0 5px rgba(255, 0, 0, 0.7);
+        }
+        
+        /* Стили для основного контента */
+        .container {
+            display: none;
+        }
+        
+        header {
+            text-align: center;
+            padding: 20px 0;
+            position: relative;
+            width: 100%;
+            border-bottom: 2px solid #8b0000;
+            margin-bottom: 20px;
+        }
+        
+        h1 {
+            font-size: 2.8rem;
+            margin-bottom: 5px;
+            color: #8b0000;
+            text-shadow: 0 0 10px rgba(139, 0, 0, 0.7);
+            letter-spacing: 3px;
+            text-transform: uppercase;
+        }
+        
+        .user-info {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            color: #a52a2a;
+            font-size: 1rem;
+            background-color: #111;
+            padding: 5px 10px;
+            border: 1px solid #8b0000;
+        }
+        
+        .warning {
+            color: #ff0000;
+            font-size: 1.2rem;
+            text-align: center;
+            margin: 20px 0;
+            padding: 10px;
+            border: 1px solid #8b0000;
+            background-color: rgba(139, 0, 0, 0.1);
+            text-shadow: 0 0 5px rgba(255, 0, 0, 0.7);
+        }
+        
+        .riddle-counter {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        
+        .counter-item {
+            width: 40px;
+            height: 40px;
+            border-radius: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            background-color: #111;
+            border: 2px solid #8b0000;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            font-size: 1.1rem;
+            position: relative;
+        }
+        
+        .counter-item.active {
+            background-color: #8b0000;
+            border-color: #ff0000;
+            color: #000;
+            box-shadow: 0 0 15px rgba(255, 0, 0, 0.7);
+        }
+        
+        .counter-item.completed {
+            background-color: #004d00;
+            border-color: #00ff00;
+            color: #00ff00;
+        }
+        
+        .counter-item.locked {
+            background-color: #330000;
+            border-color: #660000;
+            color: #660000;
+            cursor: not-allowed;
+        }
+        
+        .riddle-container {
+            background-color: #111;
+            border-radius: 5px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 0 30px rgba(139, 0, 0, 0.3);
+            border: 2px solid #8b0000;
+            position: relative;
+            overflow: hidden;
+            min-height: 350px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        
+        .riddle-container::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(
+                0deg,
+                transparent 0%,
+                rgba(139, 0, 0, 0.05) 50%,
+                transparent 100%
+            );
+            pointer-events: none;
+        }
+        
+        .riddle-number {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            font-size: 1.1rem;
+            color: #8b0000;
+            font-weight: bold;
+            background-color: #000;
+            padding: 5px 10px;
+            border: 1px solid #8b0000;
+        }
+        
+        .riddle-text {
+            font-size: 1.6rem;
+            margin-bottom: 30px;
+            line-height: 1.4;
+            text-align: center;
+            color: #8b0000;
+            text-shadow: 0 0 5px rgba(139, 0, 0, 0.5);
+        }
+        
+        .answer-input {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2rem;
+            background-color: #1a1a1a;
+            border: 2px solid #8b0000;
+            border-radius: 3px;
+            color: #8b0000;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+        }
+        
+        .answer-input:focus {
+            outline: none;
+            border-color: #ff0000;
+            box-shadow: 0 0 15px rgba(255, 0, 0, 0.5);
+            background-color: #222;
+        }
+        
+        .buttons {
+            display: flex;
+            justify-content: space-between;
+            gap: 20px;
+        }
+        
+        button {
+            padding: 15px 25px;
+            font-size: 1.2rem;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        #submit-btn {
+            background-color: #8b0000;
+            color: #000;
+            flex-grow: 1;
+        }
+        
+        #submit-btn:hover {
+            background-color: #ff0000;
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.7);
+        }
+        
+        #next-btn {
+            background-color: #004d00;
+            color: #00ff00;
+            flex-grow: 1;
+            display: none;
+        }
+        
+        #next-btn:hover {
+            background-color: #006600;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.5);
+        }
+        
+        .result-message {
+            text-align: center;
+            font-size: 1.4rem;
+            padding: 15px;
+            border-radius: 3px;
+            margin-top: 20px;
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .correct {
+            background-color: rgba(0, 100, 0, 0.2);
+            border: 2px solid #00ff00;
+            color: #00ff00;
+            text-shadow: 0 0 10px rgba(0, 255, 0, 0.7);
+        }
+        
+        .incorrect {
+            background-color: rgba(100, 0, 0, 0.3);
+            border: 2px solid #ff0000;
+            color: #ff0000;
+            text-shadow: 0 0 10px rgba(255, 0, 0, 0.7);
+        }
+        
+        .blocked-screen {
+            text-align: center;
+            padding: 40px;
+            display: none;
+            border: 3px solid #8b0000;
+            background-color: #111;
+            margin-top: 30px;
+        }
+        
+        .blocked-screen h2 {
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+            color: #ff0000;
+            text-shadow: 0 0 15px rgba(255, 0, 0, 0.8);
+            text-transform: uppercase;
+        }
+        
+        .blocked-screen p {
+            font-size: 1.4rem;
+            margin-bottom: 30px;
+            color: #8b0000;
+            line-height: 1.5;
+        }
+        
+        .completion-screen {
+            text-align: center;
+            padding: 50px;
+            display: none;
+            border: 3px solid #8b0000;
+            background-color: #111;
+            margin-top: 30px;
+        }
+        
+        .completion-screen h2 {
+            font-size: 2.8rem;
+            margin-bottom: 30px;
+            color: #00ff00;
+            text-shadow: 0 0 15px rgba(0, 255, 0, 0.8);
+            text-transform: uppercase;
+            line-height: 1.3;
+        }
+        
+        .completion-screen p {
+            font-size: 1.8rem;
+            margin-bottom: 20px;
+            color: #00ff00;
+            line-height: 1.5;
+            text-shadow: 0 0 10px rgba(0, 255, 0, 0.7);
+        }
+        
+        .message-text {
+            font-size: 2rem;
+            color: #00ff00;
+            margin-top: 40px;
+            padding: 20px;
+            border: 2px solid #00ff00;
+            background-color: rgba(0, 100, 0, 0.2);
+            line-height: 1.6;
+            text-shadow: 0 0 10px rgba(0, 255, 0, 0.7);
+        }
+        
+        #restart-btn {
+            background-color: #8b0000;
+            color: #000;
+            margin: 30px auto 0;
+            padding: 15px 40px;
+            font-size: 1.3rem;
+        }
+        
+        #restart-btn:hover {
+            background-color: #ff0000;
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.7);
+        }
+        
+        .logout-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background-color: #111;
+            color: #8b0000;
+            border: 1px solid #8b0000;
+            padding: 8px 15px;
+            border-radius: 3px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            font-size: 0.9rem;
+        }
+        
+        .logout-btn:hover {
+            background-color: #8b0000;
+            color: #000;
+        }
+        
+        footer {
+            margin-top: 30px;
+            text-align: center;
+            color: #660000;
+            font-size: 0.9rem;
+            padding: 20px;
+            border-top: 1px solid #8b0000;
+            width: 100%;
+        }
+        
+        .blood-effect {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0;
+            transition: opacity 1s ease;
+        }
+        
+        @media (max-width: 768px) {
+            .login-box {
+                padding: 25px;
+            }
+            
+            .login-title, h1 {
+                font-size: 2rem;
+            }
+            
+            .riddle-text {
+                font-size: 1.4rem;
+            }
+            
+            .riddle-container {
+                padding: 20px;
+            }
+            
+            .buttons {
+                flex-direction: column;
+            }
+            
+            .counter-item {
+                width: 35px;
+                height: 35px;
+                font-size: 1rem;
+            }
+            
+            .user-info {
+                position: static;
+                text-align: center;
+                margin-bottom: 15px;
+                display: inline-block;
+            }
+            
+            .completion-screen h2 {
+                font-size: 2rem;
+            }
+            
+            .message-text {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Эффект крови -->
+    <div class="blood-effect" id="blood-effect"></div>
+    
+    <!-- Экран входа -->
+    <div class="login-screen" id="login-screen">
+        <div class="login-box">
+            <h1 class="login-title">ТЕСТ НА ДОСТОЙНОСТЬ</h1>
+            <p class="login-subtitle">Только истинный друг сможет пройти этот путь</p>
+            
+            <div class="login-input-group">
+                <label class="login-label" for="username">Имя испытуемого:</label>
+                <input type="text" id="username" class="login-input" placeholder="Введите имя">
+            </div>
+            
+            <div class="login-input-group">
+                <label class="login-label" for="password">Код доступа:</label>
+                <input type="password" id="password" class="login-input" placeholder="Введите код">
+            </div>
+            
+            <button class="login-btn" id="login-btn">
+                <i class="fas fa-skull-crossbones"></i> НАЧАТЬ ИСПЫТАНИЕ
+            </button>
+            
+            <div class="login-error" id="login-error">
+                Доступ запрещен. Ты не тот, кого мы ждем.
+            </div>
+        </div>
+    </div>
+    
+    <!-- Основной контент -->
+    <div class="container" id="main-container">
+        <header>
+            <button class="logout-btn" id="logout-btn">
+                <i class="fas fa-door-closed"></i> Выход
+            </button>
+            
+            <div class="user-info" id="user-info">
+                Испытуемый: <span id="username-display">Дамир</span>
+            </div>
+            
+            <h1><i class="fas fa-skull"></i> ИСПЫТАНИЕ ДРУЖБЫ</h1>
+            <div class="warning">
+                ВНИМАНИЕ: Ошибка в ответе приведет к немедленному прекращению испытания. Только правильные ответы позволят продолжить.
+            </div>
+            
+            <div class="riddle-counter">
+                <!-- Будет заполнено JavaScript -->
+            </div>
+        </header>
+        
+        <main>
+            <div class="riddle-container">
+                <div class="riddle-number">Вопрос #<span id="current-riddle">1</span></div>
+                <div class="riddle-text" id="riddle-text">
+                    Когда заканчивается зимняя распродажа Steam?
+                </div>
+                
+                <input type="text" class="answer-input" id="answer-input" placeholder="Твой ответ...">
+                
+                <div class="buttons">
+                    <button id="submit-btn"><i class="fas fa-check"></i> ПРОВЕРИТЬ ОТВЕТ</button>
+                    <button id="next-btn"><i class="fas fa-forward"></i> СЛЕДУЮЩИЙ ВОПРОС</button>
+                </div>
+                
+                <div class="result-message" id="result-message"></div>
+            </div>
+            
+            <!-- Экран блокировки -->
+            <div class="blocked-screen" id="blocked-screen">
+                <h2><i class="fas fa-ban"></i> ИСПЫТАНИЕ ПРЕРВАНО</h2>
+                <p>Ты допустил ошибку. Ты не прошел проверку на достойность.</p>
+                <p>Твоя дружба оказалась недостаточно сильной.</p>
+                <p>Попробуй снова, если осмелишься.</p>
+                <button id="restart-blocked-btn" style="margin-top: 30px;">
+                    <i class="fas fa-redo"></i> НАЧАТЬ ЗАНОВО
+                </button>
+            </div>
+            
+            <!-- Экран завершения -->
+            <div class="completion-screen" id="completion-screen">
+                <h2>ИСПЫТАНИЕ ПРОЙДЕНО</h2>
+                <p>Ты ответил правильно на все вопросы.</p>
+                <p>Твоя настойчивость и знания впечатляют.</p>
+                
+                <div class="message-text">
+                    Дамир, ты доказал свои слова.<br>
+                    Ты заслуживаешь айзека на НГ.<br>
+                    Ты хороший друг, пожертвовал всем чтобы победить.
+                </div>
+                
+                <button id="restart-btn">
+                    <i class="fas fa-redo"></i> НАЧАТЬ ИСПЫТАНИЕ ЗАНОВО
+                </button>
+            </div>
+        </main>
+        
+        <footer>
+            <p>Испытание дружбы &copy; 2023 | Только для избранных</p>
+        </footer>
+    </div>
+
+    <script>
+        // Данные для входа
+        const CORRECT_USERNAME = "igdisamovdamir";
+        const CORRECT_PASSWORD = "1234";
+        
+        // Данные загадок (исправленные)
+        const riddles = [
+            {
+                question: "Когда заканчивается зимняя распродажа Steam?",
+                answer: "5 Января",
+            },
+            {
+                question: "Сколько в одной моле воды?",
+                answer: "22,4", // Убрана буква "л"
+            },
+            {
+                question: "Сила в физике (Обозначение)?",
+                answer: "F",
+            },
+            {
+                question: "Что больше, 0,3(333) или 1/3?",
+                answer: "1/3",
+            },
+            {
+                question: "Обозначение бана по железу?",
+                answer: "HWID",
+            },
+            {
+                question: "Сколько лет игре Айзек?",
+                answer: "14", // Убрано слово "лет"
+            },
+            {
+                question: "В каком году вышел Minecraft?",
+                answer: "2009",
+            },
+            {
+                question: "Как зовут создателя Steam?",
+                answer: "Гейб Ньюэлл",
+            }
+        ];
+
+        // Текущее состояние
+        let currentRiddleIndex = 0;
+        let score = 0;
+        let userAnswers = new Array(riddles.length).fill(null);
+        let isLoggedIn = false;
+        let isBlocked = false;
+
+        // DOM элементы для входа
+        const loginScreen = document.getElementById('login-screen');
+        const mainContainer = document.getElementById('main-container');
+        const usernameInput = document.getElementById('username');
+        const passwordInput = document.getElementById('password');
+        const loginBtn = document.getElementById('login-btn');
+        const loginError = document.getElementById('login-error');
+        const logoutBtn = document.getElementById('logout-btn');
+        const usernameDisplay = document.getElementById('username-display');
+        const bloodEffect = document.getElementById('blood-effect');
+
+        // DOM элементы для загадок
+        const riddleCounter = document.querySelector('.riddle-counter');
+        const riddleNumberElement = document.getElementById('current-riddle');
+        const riddleTextElement = document.getElementById('riddle-text');
+        const answerInput = document.getElementById('answer-input');
+        const submitBtn = document.getElementById('submit-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const resultMessage = document.getElementById('result-message');
+        const blockedScreen = document.getElementById('blocked-screen');
+        const completionScreen = document.getElementById('completion-screen');
+        const restartBtn = document.getElementById('restart-btn');
+        const restartBlockedBtn = document.getElementById('restart-blocked-btn');
+        const scoreElement = document.getElementById('score');
+
+        // Функция для создания эффекта крови
+        function createBloodEffect() {
+            bloodEffect.style.opacity = '0.7';
+            bloodEffect.style.background = 'radial-gradient(circle at 50% 50%, rgba(139, 0, 0, 0.8), transparent 70%)';
+            
+            setTimeout(() => {
+                bloodEffect.style.opacity = '0';
+            }, 2000);
+        }
+
+        // Функция входа в систему
+        function login() {
+            const username = usernameInput.value.trim();
+            const password = passwordInput.value.trim();
+            
+            if (username === CORRECT_USERNAME && password === CORRECT_PASSWORD) {
+                // Успешный вход
+                loginError.style.display = 'none';
+                isLoggedIn = true;
+                isBlocked = false;
+                usernameDisplay.textContent = "Дамир";
+                
+                // Переход к основному контенту
+                loginScreen.style.display = 'none';
+                mainContainer.style.display = 'block';
+                blockedScreen.style.display = 'none';
+                completionScreen.style.display = 'none';
+                
+                // Загрузка первой загадки
+                loadRiddle(0);
+                
+                // Сброс состояния
+                currentRiddleIndex = 0;
+                score = 0;
+                userAnswers = new Array(riddles.length).fill(null);
+            } else {
+                // Неверные данные
+                loginError.style.display = 'block';
+                usernameInput.style.borderColor = '#ff0000';
+                passwordInput.style.borderColor = '#ff0000';
+                createBloodEffect();
+                
+                // Сброс стилей через время
+                setTimeout(() => {
+                    usernameInput.style.borderColor = '';
+                    passwordInput.style.borderColor = '';
+                }, 2000);
+            }
+        }
+
+        // Функция выхода из системы
+        function logout() {
+            isLoggedIn = false;
+            usernameInput.value = '';
+            passwordInput.value = '';
+            loginError.style.display = 'none';
+            
+            // Возврат к экрану входа
+            mainContainer.style.display = 'none';
+            blockedScreen.style.display = 'none';
+            completionScreen.style.display = 'none';
+            loginScreen.style.display = 'flex';
+        }
+
+        // Инициализация счетчика загадок
+        function initRiddleCounter() {
+            riddleCounter.innerHTML = '';
+            for (let i = 0; i < riddles.length; i++) {
+                const counterItem = document.createElement('div');
+                counterItem.className = 'counter-item';
+                
+                // Проверяем статус загадки
+                if (i === currentRiddleIndex && !isBlocked) {
+                    counterItem.classList.add('active');
+                }
+                
+                if (userAnswers[i] !== null) {
+                    counterItem.classList.add('completed');
+                }
+                
+                // Блокируем все последующие загадки, если текущая не решена
+                if (i > currentRiddleIndex && userAnswers[currentRiddleIndex] === null) {
+                    counterItem.classList.add('locked');
+                }
+                
+                counterItem.textContent = i + 1;
+                
+                // Разрешаем переход только к решенным загадкам
+                if (userAnswers[i] !== null) {
+                    counterItem.addEventListener('click', () => {
+                        if (!isBlocked) {
+                            goToRiddle(i);
+                        }
+                    });
+                }
+                
+                riddleCounter.appendChild(counterItem);
+            }
+        }
+
+        // Загрузка текущей загадки
+        function loadRiddle(index) {
+            if (isBlocked) return;
+            
+            currentRiddleIndex = index;
+            const riddle = riddles[index];
+            
+            riddleNumberElement.textContent = index + 1;
+            riddleTextElement.textContent = riddle.question;
+            
+            // Очистка полей
+            answerInput.value = userAnswers[index] || '';
+            answerInput.disabled = userAnswers[index] !== null;
+            
+            // Настройка кнопок
+            submitBtn.style.display = userAnswers[index] === null ? 'flex' : 'none';
+            nextBtn.style.display = userAnswers[index] !== null ? 'flex' : 'none';
+            
+            // Очистка сообщений
+            resultMessage.style.display = 'none';
+            
+            // Фокус на поле ввода, если оно доступно
+            if (answerInput.disabled === false) {
+                answerInput.focus();
+            }
+            
+            // Обновление счетчика
+            initRiddleCounter();
+        }
+
+        // Переход к конкретной загадке
+        function goToRiddle(index) {
+            if (isBlocked) return;
+            loadRiddle(index);
+        }
+
+        // Проверка ответа
+        function checkAnswer() {
+            if (isBlocked) return;
+            
+            const userAnswer = answerInput.value.trim();
+            const correctAnswer = riddles[currentRiddleIndex].answer;
+            
+            // Нормализация ответа для сравнения (учитываем только числа для некоторых вопросов)
+            const normalize = (str) => {
+                let result = str.toLowerCase().replace(/\s+/g, ' ').trim();
+                
+                // Для вопросов с числами (моль воды и возраст игры) убираем лишние символы
+                if (currentRiddleIndex === 1) { // Вопрос про моль воды
+                    result = result.replace(/[^0-9,.]/g, '').replace(',', '.');
+                } else if (currentRiddleIndex === 5) { // Вопрос про возраст игры
+                    result = result.replace(/[^0-9]/g, '');
+                }
+                
+                return result;
+            };
+            
+            const normalizedUserAnswer = normalize(userAnswer);
+            const normalizedCorrectAnswer = normalize(correctAnswer);
+            
+            const isCorrect = normalizedUserAnswer === normalizedCorrectAnswer;
+            
+            // Сохраняем ответ пользователя
+            userAnswers[currentRiddleIndex] = userAnswer;
+            
+            // Показываем результат
+            resultMessage.textContent = isCorrect 
+                ? `✅ ПРАВИЛЬНО!` 
+                : `❌ ОШИБКА!`;
+            
+            resultMessage.className = `result-message ${isCorrect ? 'correct' : 'incorrect'}`;
+            resultMessage.style.display = 'block';
+            
+            if (isCorrect) {
+                // Правильный ответ
+                score++;
+                
+                // Обновляем UI
+                answerInput.disabled = true;
+                submitBtn.style.display = 'none';
+                nextBtn.style.display = 'flex';
+                initRiddleCounter();
+                
+                // Если это последняя загадка, показываем экран завершения
+                if (currentRiddleIndex === riddles.length - 1) {
+                    setTimeout(() => {
+                        document.querySelector('.riddle-container').style.display = 'none';
+                        completionScreen.style.display = 'block';
+                    }, 1500);
+                }
+            } else {
+                // Неправильный ответ - блокируем игру
+                isBlocked = true;
+                createBloodEffect();
+                
+                setTimeout(() => {
+                    document.querySelector('.riddle-container').style.display = 'none';
+                    blockedScreen.style.display = 'block';
+                }, 1500);
+            }
+        }
+
+        // Переход к следующей загадке
+        function nextRiddle() {
+            if (isBlocked) return;
+            
+            if (currentRiddleIndex < riddles.length - 1) {
+                loadRiddle(currentRiddleIndex + 1);
+            } else {
+                document.querySelector('.riddle-container').style.display = 'none';
+                completionScreen.style.display = 'block';
+            }
+        }
+
+        // Начать заново после блокировки
+        function restartAfterBlock() {
+            isBlocked = false;
+            currentRiddleIndex = 0;
+            score = 0;
+            userAnswers = new Array(riddles.length).fill(null);
+            
+            blockedScreen.style.display = 'none';
+            document.querySelector('.riddle-container').style.display = 'flex';
+            
+            loadRiddle(0);
+        }
+
+        // Начать заново после завершения
+        function restartGame() {
+            currentRiddleIndex = 0;
+            score = 0;
+            userAnswers = new Array(riddles.length).fill(null);
+            isBlocked = false;
+            
+            completionScreen.style.display = 'none';
+            document.querySelector('.riddle-container').style.display = 'flex';
+            
+            loadRiddle(0);
+        }
+
+        // Обработчики событий для входа
+        loginBtn.addEventListener('click', login);
+        
+        usernameInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                login();
+            }
+        });
+        
+        passwordInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                login();
+            }
+        });
+        
+        logoutBtn.addEventListener('click', logout);
+
+        // Обработчики событий для загадок
+        submitBtn.addEventListener('click', checkAnswer);
+        nextBtn.addEventListener('click', nextRiddle);
+        restartBtn.addEventListener('click', restartGame);
+        restartBlockedBtn.addEventListener('click', restartAfterBlock);
+        
+        answerInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !isBlocked) {
+                if (submitBtn.style.display !== 'none') {
+                    checkAnswer();
+                } else if (nextBtn.style.display !== 'none') {
+                    nextRiddle();
+                }
+            }
+        });
+
+        // Автофокус на поле логина при загрузке
+        window.addEventListener('load', () => {
+            usernameInput.focus();
+            
+            // Добавляем случайные мерцающие эффекты
+            setInterval(() => {
+                const elements = document.querySelectorAll('.riddle-text, .login-title, h1');
+                const randomElement = elements[Math.floor(Math.random() * elements.length)];
+                
+                if (randomElement) {
+                    randomElement.style.textShadow = '0 0 15px rgba(255, 0, 0, 0.9)';
+                    
+                    setTimeout(() => {
+                        randomElement.style.textShadow = '';
+                    }, 300);
+                }
+            }, 3000);
+        });
+    </script>
+</body>
+</html>
